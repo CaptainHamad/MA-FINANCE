@@ -11652,6 +11652,739 @@ function cancelEmployeeDetails(){
 let salesRecords = [];
 
 
+
+
+
+/* =========================================================
+   MATTEX — INSTALLMENT CONTRACT GENERATOR
+========================================================= */
+
+function openInstallmentContractForm(){
+
+  const oldModal = document.getElementById("installmentContractModal");
+  if(oldModal) oldModal.remove();
+
+  const today = new Date().toISOString().slice(0,10);
+
+  const modal = document.createElement("div");
+  modal.id = "installmentContractModal";
+
+  modal.innerHTML = `
+    <style>
+      #installmentContractModal{
+        position:fixed;inset:0;z-index:99999;
+        background:rgba(10,20,35,.72);
+        display:flex;align-items:center;justify-content:center;
+        padding:20px;overflow-y:auto;
+        backdrop-filter:blur(5px);
+      }
+      .contract-form-card{
+        width:100%;max-width:850px;background:#fff;
+        border-radius:16px;overflow:hidden;
+        box-shadow:0 25px 80px rgba(0,0,0,.25);
+        color:#172337;
+      }
+      .contract-form-head{
+        padding:25px 30px;background:#10243a;color:white;
+        display:flex;justify-content:space-between;align-items:center;
+      }
+      .contract-form-head h2{
+        margin:0;font-family:Georgia,serif;font-size:23px;
+        letter-spacing:.3px;
+      }
+      .contract-form-head p{
+        margin:7px 0 0;color:#cbd5e1;font-size:13px;
+      }
+      .contract-form-body{padding:28px 30px}
+      .contract-form-section{
+        margin:22px 0 14px;padding-bottom:9px;
+        border-bottom:1px solid #e5e7eb;
+        color:#9a7137;font-size:12px;
+        font-weight:800;letter-spacing:1.2px;
+        text-transform:uppercase;
+      }
+      .contract-grid{
+        display:grid;grid-template-columns:1fr 1fr;
+        gap:16px;
+      }
+      .contract-field label{
+        display:block;font-size:11px;font-weight:800;
+        color:#475569;margin-bottom:7px;
+        letter-spacing:.5px;
+      }
+      .contract-field input{
+        width:100%;padding:12px 13px;
+        border:1px solid #d8dee8;border-radius:8px;
+        font-size:14px;color:#172337;
+        background:#fbfcfe;outline:none;
+        box-sizing:border-box;
+      }
+      .contract-field input:focus{
+        border-color:#b58b4b;
+        box-shadow:0 0 0 3px rgba(181,139,75,.12);
+      }
+      .contract-form-note{
+        background:#f8f5ef;border-left:3px solid #b58b4b;
+        padding:13px 15px;font-size:12px;
+        color:#66563d;line-height:1.6;margin-top:22px;
+      }
+      .contract-form-actions{
+        display:flex;justify-content:flex-end;gap:10px;
+        padding:18px 30px;border-top:1px solid #e5e7eb;
+        background:#fafbfc;flex-wrap:wrap;
+      }
+      .contract-action{
+        border:0;border-radius:8px;padding:12px 19px;
+        cursor:pointer;font-weight:700;font-size:13px;
+      }
+      .contract-cancel{background:#e9edf2;color:#334155}
+      .contract-generate{background:#10243a;color:white}
+      .contract-close{
+        background:transparent;color:white;border:0;
+        font-size:25px;cursor:pointer;
+      }
+      @media(max-width:600px){
+        #installmentContractModal{padding:8px}
+        .contract-form-body{padding:20px 16px}
+        .contract-form-head{padding:20px 16px}
+        .contract-form-actions{padding:15px 16px}
+        .contract-grid{grid-template-columns:1fr}
+      }
+    </style>
+
+    <div class="contract-form-card">
+
+      <div class="contract-form-head">
+        <div>
+          <h2>Installment Purchase Agreement</h2>
+          <p>Mattex Company Limited · Contract Generator</p>
+        </div>
+        <button class="contract-close"
+          onclick="document.getElementById('installmentContractModal').remove()">
+          ×
+        </button>
+      </div>
+
+      <form id="installmentContractForm">
+
+        <div class="contract-form-body">
+
+          <div class="contract-form-section">
+            Contract Information
+          </div>
+
+          <div class="contract-grid">
+
+            <div class="contract-field">
+              <label>CONTRACT NUMBER *</label>
+              <input name="contractNo" required
+                placeholder="e.g. MATTEX/IK/2026/001">
+            </div>
+
+            <div class="contract-field">
+              <label>CONTRACT DATE *</label>
+              <input name="contractDate" type="date"
+                value="${today}" required>
+            </div>
+
+          </div>
+
+          <div class="contract-form-section">
+            Customer Information
+          </div>
+
+          <div class="contract-grid">
+
+            <div class="contract-field">
+              <label>FULL NAME *</label>
+              <input name="customerName" required
+                placeholder="Customer's full name">
+            </div>
+
+            <div class="contract-field">
+              <label>PHONE NUMBER *</label>
+              <input name="customerPhone" required
+                placeholder="e.g. 0712 345 678">
+            </div>
+
+            <div class="contract-field">
+              <label>EMERGENCY CONTACT NAME *</label>
+              <input name="emergencyName" required
+                placeholder="Emergency contact">
+            </div>
+
+            <div class="contract-field">
+              <label>EMERGENCY CONTACT PHONE *</label>
+              <input name="emergencyPhone" required
+                placeholder="Emergency phone number">
+            </div>
+
+          </div>
+
+          <div class="contract-form-section">
+            Vehicle & Investment Details
+          </div>
+
+          <div class="contract-grid">
+
+            <div class="contract-field">
+              <label>VEHICLE TYPE / MODEL *</label>
+              <input name="vehicle" required
+                placeholder="e.g. Toyota Harrier 2018">
+            </div>
+
+            <div class="contract-field">
+              <label>MINIMUM ESTIMATED VALUE (TZS) *</label>
+              <input name="minPrice" type="number"
+                min="0" required placeholder="e.g. 25000000">
+            </div>
+
+            <div class="contract-field">
+              <label>MAXIMUM ESTIMATED VALUE (TZS) *</label>
+              <input name="maxPrice" type="number"
+                min="0" required placeholder="e.g. 30000000">
+            </div>
+
+            <div class="contract-field">
+              <label>INVESTMENT PERIOD (MONTHS) *</label>
+              <input name="period" type="number"
+                min="1" required placeholder="e.g. 12">
+            </div>
+
+            <div class="contract-field">
+              <label>CUSTOMER ADDRESS</label>
+              <input name="customerAddress"
+                placeholder="Customer's address">
+            </div>
+
+          </div>
+
+          <div class="contract-form-note">
+            <strong>Important:</strong>
+            The contract will retain the existing Mattex agreement
+            terms and bank details. Review all customer information
+            before generating the final document.
+          </div>
+
+        </div>
+
+        <div class="contract-form-actions">
+
+          <button type="button" class="contract-action contract-cancel"
+            onclick="document.getElementById('installmentContractModal').remove()">
+            Cancel
+          </button>
+
+          <button type="submit" class="contract-action contract-generate">
+            Generate Contract PDF →
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  document.getElementById("installmentContractForm")
+    .addEventListener("submit", function(event){
+
+      event.preventDefault();
+
+      const formData = new FormData(this);
+      const data = Object.fromEntries(formData.entries());
+
+      generateInstallmentContractPDF(data);
+
+    });
+
+}
+
+
+/* =========================================================
+   GENERATE PRINTABLE CONTRACT
+========================================================= */
+
+function generateInstallmentContractPDF(data){
+
+  const required = [
+    "contractNo",
+    "contractDate",
+    "customerName",
+    "customerPhone",
+    "emergencyName",
+    "emergencyPhone",
+    "vehicle",
+    "minPrice",
+    "maxPrice",
+    "period"
+  ];
+
+  for(const key of required){
+
+    if(!String(data[key] || "").trim()){
+      toast("Please complete all required fields.","error");
+      return;
+    }
+
+  }
+
+  const safe = value => esc(value || "________________");
+
+  const date = new Date(data.contractDate + "T00:00:00")
+    .toLocaleDateString("en-GB",{
+      day:"2-digit",
+      month:"long",
+      year:"numeric"
+    });
+
+  const amount = value =>
+    Number(value || 0).toLocaleString("en-TZ");
+
+  const printWindow = window.open(
+    "",
+    "_blank",
+    "width=1000,height=800"
+  );
+
+  if(!printWindow){
+    toast("Please allow pop-ups to generate the contract.","error");
+    return;
+  }
+
+  const contractHTML = `
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<title>Installment Contract - ${safe(data.contractNo)}</title>
+
+<style>
+
+@page{
+  size:A4;
+  margin:18mm 19mm 18mm 19mm;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  color:#202b38;
+  font-family:"Georgia","Times New Roman",serif;
+  font-size:11.5pt;
+  line-height:1.65;
+  background:#fff;
+}
+
+.document{
+  max-width:850px;
+  margin:auto;
+}
+
+.document-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  padding-bottom:20px;
+  border-bottom:3px solid #17314b;
+  margin-bottom:25px;
+}
+
+.brand{
+  color:#17314b;
+  font-family:Arial,sans-serif;
+}
+
+.brand-name{
+  font-size:25px;
+  font-weight:900;
+  letter-spacing:2px;
+}
+
+.brand-sub{
+  font-size:10px;
+  letter-spacing:3px;
+  color:#a17b43;
+  font-weight:bold;
+}
+
+.company-details{
+  text-align:right;
+  font-size:9.5pt;
+  line-height:1.6;
+  color:#596575;
+}
+
+.document-title{
+  text-align:center;
+  margin:24px 0;
+}
+
+.document-title h1{
+  color:#17314b;
+  font-size:19pt;
+  margin:0 0 6px;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+}
+
+.document-title p{
+  margin:0;
+  color:#a17b43;
+  font-family:Arial,sans-serif;
+  font-size:10pt;
+  font-weight:bold;
+}
+
+.contract-meta{
+  display:flex;
+  justify-content:space-between;
+  gap:20px;
+  background:#f5f6f8;
+  border:1px solid #e0e4e9;
+  padding:12px 15px;
+  margin:20px 0;
+  font-family:Arial,sans-serif;
+  font-size:10pt;
+}
+
+.section-heading{
+  color:#17314b;
+  font-family:Arial,sans-serif;
+  font-weight:bold;
+  font-size:11pt;
+  letter-spacing:.5px;
+  margin:22px 0 9px;
+  padding-bottom:6px;
+  border-bottom:1px solid #c7a66e;
+  text-transform:uppercase;
+}
+
+.party-box{
+  border:1px solid #dfe3e8;
+  padding:13px 15px;
+  margin:10px 0;
+}
+
+.party-box p{margin:4px 0}
+
+.label{
+  display:inline-block;
+  min-width:155px;
+  font-weight:bold;
+  color:#46566a;
+}
+
+.clause{
+  margin:12px 0;
+  text-align:justify;
+  page-break-inside:avoid;
+}
+
+.clause strong{
+  color:#17314b;
+}
+
+ul{
+  padding-left:25px;
+}
+
+li{margin:4px 0}
+
+.bank-box{
+  border:1px solid #c7a66e;
+  background:#faf8f3;
+  padding:14px 18px;
+  margin:12px 0;
+  page-break-inside:avoid;
+}
+
+.bank-box h3{
+  color:#17314b;
+  margin:0 0 8px;
+  font-family:Arial,sans-serif;
+  font-size:11pt;
+}
+
+.bank-row{
+  display:flex;
+  gap:10px;
+  margin:4px 0;
+}
+
+.bank-row b{
+  width:145px;
+  flex-shrink:0;
+}
+
+.signature-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:35px;
+  margin-top:30px;
+  page-break-inside:avoid;
+}
+
+.signature-box{
+  min-height:165px;
+  border-top:1px solid #b58b4b;
+  padding-top:12px;
+}
+
+.signature-box h3{
+  font-family:Arial,sans-serif;
+  color:#17314b;
+  font-size:10pt;
+  margin:0 0 22px;
+}
+
+.signature-line{
+  border-bottom:1px solid #64748b;
+  height:27px;
+  margin-bottom:9px;
+}
+
+.footer{
+  border-top:1px solid #d7dce2;
+  margin-top:30px;
+  padding-top:10px;
+  text-align:center;
+  color:#8a929d;
+  font-size:9pt;
+  font-style:italic;
+}
+
+@media print{
+  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .document{max-width:none}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="document">
+
+  <header class="document-header">
+
+    <div class="brand">
+      <div class="brand-name">MATTEX</div>
+      <div class="brand-sub">COMPANY LIMITED</div>
+    </div>
+
+    <div class="company-details">
+      Mwenge, Coca-Cola Road<br>
+      JOSAM House, Floor No. 4<br>
+      0671 567 568 | 0699 446 205<br>
+      mattexcompanyltd@gmail.com
+    </div>
+
+  </header>
+
+  <div class="document-title">
+    <h1>Mkataba wa Uwekezaji wa Kununua Gari</h1>
+    <p>LIPA KIDOGO KIDOGO — MATTEX COMPANY LIMITED</p>
+  </div>
+
+  <div class="contract-meta">
+    <div><strong>Mkataba Na:</strong> ${safe(data.contractNo)}</div>
+    <div><strong>Tarehe:</strong> ${safe(date)}</div>
+  </div>
+
+  <p>
+    Makubaliano haya yamefanyika leo tarehe
+    <strong>${safe(date)}</strong>.
+  </p>
+
+  <div class="section-heading">Kati ya</div>
+
+  <div class="party-box">
+    <strong>MATTEX COMPANY LIMITED</strong><br>
+    Mwenge, Coca-Cola Road, Josam House<br>
+    Email: mattexcompanyltd@gmail.com<br>
+    Ambayo kwa maslahi ya mkataba huu itajulikana kama
+    <strong>Muuzaji/Muagizaji</strong>, kwa upande mmoja.
+  </div>
+
+  <p style="text-align:center;font-weight:bold;color:#a17b43">NA</p>
+
+  <div class="party-box">
+    <p><span class="label">Jina la Mteja:</span> ${safe(data.customerName)}</p>
+    <p><span class="label">Simu:</span> ${safe(data.customerPhone)}</p>
+    <p><span class="label">Anuani:</span> ${safe(data.customerAddress)}</p>
+    <p><strong>MTU WA KARIBU / DHARURA</strong></p>
+    <p><span class="label">Jina:</span> ${safe(data.emergencyName)}</p>
+    <p><span class="label">Simu:</span> ${safe(data.emergencyPhone)}</p>
+  </div>
+
+  <div class="section-heading">KWA VILE</div>
+
+  <ol>
+    <li>
+      Muuzaji ni kampuni halali inayojishughulisha na uuzaji na
+      uagizaji wa magari kutoka nje ya nchi kwa mujibu wa sheria
+      za Jamhuri ya Muungano wa Tanzania.
+    </li>
+    <li>
+      Mteja ana nia ya kuwekeza pesa kidogo kidogo kwa ajili ya
+      kununua gari kupitia MATTEX COMPANY LIMITED.
+    </li>
+    <li>
+      Pande zote mbili zinakubaliana kuingia makubaliano haya
+      kwa utaratibu uliobainishwa hapa chini.
+    </li>
+  </ol>
+
+  <div class="section-heading">Makubaliano ya Mkataba</div>
+
+  <div class="clause">
+    <strong>1. Uwekezaji wa Kununua Gari</strong><br>
+    Mteja amekubali kuanza kuwekeza pesa kidogo kidogo kwa kampuni
+    ya MATTEX COMPANY LIMITED kwa malengo ya kununua gari aina ya
+    <strong>${safe(data.vehicle)}</strong>, likikadiriwa kuwa na
+    thamani ya Tsh <strong>${amount(data.minPrice)}</strong>
+    hadi Tsh <strong>${amount(data.maxPrice)}</strong>
+    wakati pesa yake itakapotimia.
+  </div>
+
+  <div class="clause">
+    <strong>2. Kipindi na Utaratibu wa Malipo</strong><br>
+    Mteja atakuwa akiweka kiasi chochote cha shilingi za kitanzania
+    kila mwezi au wakati wowote kwenye account maalum ya bank ya
+    MATTEX COMPANY LIMITED ndani ya kipindi cha miezi
+    <strong>${safe(data.period)}</strong>, kutegemea na uwezo wa mteja.
+  </div>
+
+  <div class="clause">
+    <strong>3. Taarifa za Akaunti ya Malipo</strong><br>
+    Mteja atakuwa akiweka pesa yake kwenye account zifuatazo:
+  </div>
+
+  <div class="bank-box">
+    <h3>BANK DETAILS</h3>
+    <div class="bank-row"><b>Bank Name:</b> NMB BANK</div>
+    <div class="bank-row"><b>Account Number:</b> 20410078469</div>
+    <div class="bank-row"><b>Account Name:</b> MATTEX COMPANY LTD</div>
+    <div class="bank-row"><b>Branch Name:</b> KARIAKOO</div>
+    <div class="bank-row"><b>Bank Address:</b> DAR ES SALAAM, TANZANIA</div>
+  </div>
+
+  <div class="clause">
+    <strong>4. Aina ya Gari na Makadirio ya Thamani</strong><br>
+    Thamani halisi ya gari itategemea:
+    <ul>
+      <li>Aina ya gari atakayochagua mteja;</li>
+      <li>Bei ya soko la wakati huo;</li>
+      <li>Gharama za uagizaji, ushuru, na maandalizi ya gari.</li>
+    </ul>
+    Muuzaji atampa mteja makadirio ya bei wakati wa kuchagua gari.
+  </div>
+
+  <div class="clause">
+    <strong>5. Uhakiki wa Malipo</strong><br>
+    Kila malipo yanayofanywa na mteja lazima yatumwe pamoja na
+    risiti/uthibitisho wa malipo kwa njia ya WhatsApp au Email ya kampuni.
+  </div>
+
+  <div class="clause">
+    <strong>6. Kubadili Aina ya Gari</strong><br>
+    Mteja ataruhusiwa kubadili gari analolitaka kulingana na bajeti
+    na fedha alizofikisha wakati wa uchaguzi wa gari.
+  </div>
+
+  <div class="clause">
+    <strong>7. Taarifa ya Maendeleo ya Uwekezaji</strong>
+    <ul>
+      <li>Mteja ataweza kupata taarifa ya kiasi alichofikisha siku za Ijumaa;</li>
+      <li>Au siku nyingine yoyote endapo kutakuwa na ulazima maalum.</li>
+    </ul>
+  </div>
+
+  <div class="clause">
+    <strong>8. Mtu wa Dharura</strong><br>
+    Mteja atatoa taarifa ya mtu wa karibu kwa ajili ya mawasiliano
+    pale inapohitajika au endapo mteja hatapatikana kwa muda mrefu.
+  </div>
+
+  <div class="clause">
+    <strong>9. Usitishaji wa Makubaliano</strong><br>
+    Endapo mteja atataka kusitisha uwekezaji:
+    <ol type="I">
+      <li>Atatoa taarifa ya maandishi angalau mwezi mmoja kabla.</li>
+      <li>Atawajibika kulipia gharama zinazoweza kujitokeza kutokana na usitishaji wa makubaliano.</li>
+    </ol>
+  </div>
+
+  <div class="clause">
+    <strong>10. Utekelezaji wa Mkataba</strong><br>
+    Mkataba huu unaanza kutumika mara tu baada ya kusainiwa na pande zote mbili.
+  </div>
+
+  <div class="section-heading">Saini za Pande Zote</div>
+
+  <div class="signature-grid">
+
+    <div class="signature-box">
+      <h3>MUUZAJI / MUAGIZAJI</h3>
+      <strong>MATTEX COMPANY LIMITED</strong>
+      <p>Sahihi:</p>
+      <div class="signature-line"></div>
+      <p>Tarehe: ____ / ____ / ______</p>
+    </div>
+
+    <div class="signature-box">
+      <h3>MNUNUZI / MTEJA</h3>
+      <strong>${safe(data.customerName)}</strong>
+      <p>Sahihi:</p>
+      <div class="signature-line"></div>
+      <p>Anuani: ${safe(data.customerAddress)}</p>
+      <p>Tarehe: ____ / ____ / ______</p>
+    </div>
+
+    <div class="signature-box">
+      <h3>MTU WA KARIBU / SHAHIDI</h3>
+      <strong>${safe(data.emergencyName)}</strong>
+      <p>Sahihi:</p>
+      <div class="signature-line"></div>
+      <p>Anuani:</p>
+      <div class="signature-line"></div>
+      <p>Tarehe: ____ / ____ / ______</p>
+    </div>
+
+  </div>
+
+  <footer class="footer">
+    Find the Car, Live the Dream · MATTEX COMPANY LIMITED
+  </footer>
+
+</div>
+
+<script>
+window.onload = function(){
+  setTimeout(function(){
+    window.focus();
+    window.print();
+  },500);
+};
+<\/script>
+
+</body>
+</html>
+`;
+
+  printWindow.document.open();
+  printWindow.document.write(contractHTML);
+  printWindow.document.close();
+
+  const modal = document.getElementById("installmentContractModal");
+  if(modal) modal.remove();
+
+}
+
 /* =========================================================
    BUILD SALES PAGE
 ========================================================= */
@@ -11675,12 +12408,24 @@ function buildSalesModule(){
         </p>
       </div>
 
-      <button
-        class="primary"
-        onclick="openNewSaleModal()"
-      >
-        + New Sale
-      </button>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;">
+
+  <button
+    class="secondary"
+    type="button"
+    onclick="openInstallmentContractForm()"
+  >
+    📄 Installment Contract
+  </button>
+
+  <button
+    class="primary"
+    onclick="openNewSaleModal()"
+  >
+    + New Sale
+  </button>
+
+</div>
 
     </div>
 
