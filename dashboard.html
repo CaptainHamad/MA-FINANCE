@@ -10577,7 +10577,22 @@ async function openEmployeeDetails(
 
     </div>
 
+<div class="panel" style="margin-top:18px;">
 
+  <div class="panel-head">
+    <div>
+      <h3>Vehicle Commission Register</h3>
+      <span>Commission earned from each vehicle sold</span>
+    </div>
+  </div>
+
+  <div class="panel-body" id="vehicleCommissionContainer">
+    <div class="empty">
+      Loading vehicle commissions...
+    </div>
+  </div>
+
+</div>
     <div
       class="panel"
       style="
@@ -10656,6 +10671,7 @@ async function openEmployeeDetails(
   await loadEmployeePayments(
     employeeId
   );
+  await loadVehicleCommissions(employeeId);
 
 }
 
