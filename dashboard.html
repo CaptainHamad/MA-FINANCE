@@ -10671,6 +10671,10 @@ async function openEmployeeDetails(
   await loadEmployeePayments(
     employeeId
   );
+
+  await loadVehicleCommissions(
+  employeeId
+);
   await loadVehicleCommissions(employeeId);
 
 }
@@ -10764,6 +10768,144 @@ async function loadEmployeePayments(
 
 }
 
+/* =========================================================
+   LOAD VEHICLE COMMISSIONS
+========================================================= */
+
+async function loadVehicleCommissions(employeeId){
+
+  const container = document.getElementById(
+    "vehicleCommissionContainer"
+  );
+
+  if(!container) return;
+
+  container.innerHTML = `
+    <div class="empty">Loading vehicle commissions...</div>
+  `;
+
+  try{
+
+    const { data, error } = await sb
+      .from("vehicle_commissions")
+      .select(`
+        id,
+        commission_amount,
+        currency,
+        status,
+        payment_date,
+        receipt_number,
+        sales(
+          sale_number,
+          sale_date,
+          vehicles(
+            vehicle_name,
+            make,
+            model,
+            year
+          )
+        )
+      `)
+      .eq("employee_id", employeeId)
+      .order("created_at", { ascending:false });
+
+    if(error) throw error;
+
+    if(!data || !data.length){
+      container.innerHTML = `
+        <div class="empty">
+          No vehicle commissions found for this employee.
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:10px;">Vehicle</th>
+              <th style="text-align:left;padding:10px;">Sale No.</th>
+              <th style="text-align:left;padding:10px;">Commission</th>
+              <th style="text-align:left;padding:10px;">Status</th>
+              <th style="text-align:left;padding:10px;">Payment Date</th>
+              <th style="text-align:left;padding:10px;">Receipt</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${data.map(item => {
+
+              const vehicle = item.sales?.vehicles;
+
+              const vehicleName =
+                vehicle?.vehicle_name ||
+                [
+                  vehicle?.make,
+                  vehicle?.model,
+                  vehicle?.year
+                ].filter(Boolean).join(" ") ||
+                "Vehicle";
+
+              return `
+                <tr>
+                  <td style="padding:10px;">
+                    ${esc(vehicleName)}
+                  </td>
+
+                  <td style="padding:10px;">
+                    ${esc(item.sales?.sale_number || "-")}
+                  </td>
+
+                  <td style="padding:10px;">
+                    ${employeeMoney(
+                      item.commission_amount,
+                      item.currency
+                    )}
+                  </td>
+
+                  <td style="padding:10px;">
+                    <span style="
+                      color:${item.status === "PAID" ? "#16803c" : "#d97706"};
+                      font-weight:700;
+                    ">
+                      ${esc(item.status)}
+                    </span>
+                  </td>
+
+                  <td style="padding:10px;">
+                    ${esc(item.payment_date || "-")}
+                  </td>
+
+                  <td style="padding:10px;">
+                    ${esc(item.receipt_number || "-")}
+                  </td>
+                </tr>
+              `;
+
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  }
+  catch(error){
+
+    console.error("Load vehicle commissions error:", error);
+
+    container.innerHTML = `
+      <div class="empty">
+        Failed to load vehicle commissions.
+        <br>
+        ${esc(error.message || "")}
+      </div>
+    `;
+
+  }
+
+}
 
 /* =========================================================
    RENDER PAYMENTS
