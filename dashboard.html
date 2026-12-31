@@ -10904,11 +10904,14 @@ sales(
           Pay Commission
         </button>
       `
-      : `
-        <span style="color:#16803c;font-weight:700;">
-          PAID
-        </span>
-      `
+    : `
+  <button
+    class="secondary"
+    onclick="printVehicleCommissionReceipt('${item.id}')"
+  >
+    View Receipt
+  </button>
+`
   }
 
 </td>
@@ -10937,6 +10940,354 @@ sales(
   }
 
 }
+
+
+/* =========================================================
+   PRINT VEHICLE COMMISSION RECEIPT
+========================================================= */
+
+async function printVehicleCommissionReceipt(commissionId){
+
+  // Open window immediately to avoid popup blocking
+  const printWindow = window.open("", "_blank");
+
+  if(!printWindow){
+    toast("Please allow pop-ups to print the receipt.", "err");
+    return;
+  }
+
+  printWindow.document.write(`
+    <html>
+      <head><title>Commission Receipt</title></head>
+      <body style="font-family:Arial;padding:30px;">
+        Loading receipt...
+      </body>
+    </html>
+  `);
+
+  try{
+
+    const { data: item, error } = await sb
+      .from("vehicle_commissions")
+      .select(`
+        *,
+        employees(full_name),
+        accounts(name,currency),
+        sales(
+          sale_number,
+          sale_date,
+          customers(full_name),
+          vehicles(vehicle_name,make,model,year)
+        )
+      `)
+      .eq("id", commissionId)
+      .single();
+
+    if(error) throw error;
+
+    if(!item || item.status !== "PAID"){
+      throw new Error("Only paid commissions can generate receipts.");
+    }
+
+    const vehicle = item.sales?.vehicles;
+
+    const vehicleName =
+      vehicle?.vehicle_name ||
+      [
+        vehicle?.make,
+        vehicle?.model,
+        vehicle?.year
+      ].filter(Boolean).join(" ") ||
+      "Vehicle";
+
+    const employeeName =
+      item.employees?.full_name || "Employee";
+
+    const customerName =
+      item.sales?.customers?.full_name || "-";
+
+    const accountName =
+      item.accounts?.name || "-";
+
+    const amount = employeeMoney(
+      item.commission_amount,
+      item.currency
+    );
+
+    const safe = value => esc(String(value ?? "-"));
+
+    printWindow.document.open();
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Commission Receipt ${safe(item.receipt_number)}</title>
+
+        <style>
+          *{box-sizing:border-box;}
+
+          body{
+            font-family:Arial,sans-serif;
+            color:#172334;
+            margin:0;
+            padding:35px;
+            background:#fff;
+          }
+
+          .receipt{
+            max-width:760px;
+            margin:auto;
+            border:1px solid #ddd;
+            padding:35px;
+          }
+
+          .header{
+            display:flex;
+            align-items:center;
+            gap:20px;
+            border-bottom:3px solid #f58220;
+            padding-bottom:20px;
+          }
+
+          .logo{
+            width:105px;
+            height:auto;
+            object-fit:contain;
+          }
+
+          .company h1{
+            margin:0 0 7px;
+            font-size:23px;
+          }
+
+          .company p{
+            margin:3px 0;
+            color:#666;
+            font-size:12px;
+          }
+
+          .receipt-title{
+            text-align:center;
+            margin:28px 0;
+          }
+
+          .receipt-title h2{
+            margin:0 0 8px;
+            letter-spacing:2px;
+          }
+
+          .receipt-number{
+            color:#f58220;
+            font-weight:bold;
+          }
+
+          .details{
+            width:100%;
+            border-collapse:collapse;
+          }
+
+          .details td{
+            padding:12px 8px;
+            border-bottom:1px solid #eee;
+            font-size:13px;
+          }
+
+          .details td:first-child{
+            width:38%;
+            color:#666;
+          }
+
+          .amount{
+            margin-top:25px;
+            padding:20px;
+            background:#fff7ef;
+            border-left:5px solid #f58220;
+          }
+
+          .amount span{
+            display:block;
+            color:#666;
+            font-size:12px;
+          }
+
+          .amount strong{
+            display:block;
+            margin-top:8px;
+            font-size:27px;
+          }
+
+          .signatures{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:45px;
+            margin-top:65px;
+          }
+
+          .signature{
+            border-top:1px solid #333;
+            padding-top:10px;
+            text-align:center;
+            font-size:13px;
+          }
+
+          .footer{
+            border-top:1px solid #ddd;
+            margin-top:45px;
+            padding-top:15px;
+            text-align:center;
+            color:#777;
+            font-size:11px;
+          }
+
+          .actions{
+            text-align:center;
+            margin-bottom:25px;
+          }
+
+          .actions button{
+            background:#f58220;
+            border:0;
+            padding:12px 25px;
+            border-radius:6px;
+            font-weight:bold;
+            cursor:pointer;
+          }
+
+          @media print{
+            body{padding:0;}
+            .receipt{border:0;padding:20px;}
+            .actions{display:none;}
+            @page{size:A4;margin:15mm;}
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <div class="actions">
+          <button onclick="window.print()">
+            Print / Save as PDF
+          </button>
+        </div>
+
+        <main class="receipt">
+
+          <header class="header">
+
+            <img
+              src="mattex-logo.png"
+              class="logo"
+              alt="Mattex Logo"
+            >
+
+            <div class="company">
+              <h1>MATTEX COMPANY LIMITED</h1>
+              <p>OFFICIAL COMMISSION PAYMENT RECEIPT</p>
+              <p>Dar es Salaam, Tanzania</p>
+            </div>
+
+          </header>
+
+          <div class="receipt-title">
+            <h2>PAYMENT RECEIPT</h2>
+            <div class="receipt-number">
+              ${safe(item.receipt_number)}
+            </div>
+          </div>
+
+          <table class="details">
+
+            <tr>
+              <td>Employee Name</td>
+              <td><strong>${safe(employeeName)}</strong></td>
+            </tr>
+
+            <tr>
+              <td>Vehicle</td>
+              <td>${safe(vehicleName)}</td>
+            </tr>
+
+            <tr>
+              <td>Customer Name</td>
+              <td>${safe(customerName)}</td>
+            </tr>
+
+            <tr>
+              <td>Sale Number</td>
+              <td>${safe(item.sales?.sale_number)}</td>
+            </tr>
+
+            <tr>
+              <td>Payment Date</td>
+              <td>${safe(item.payment_date)}</td>
+            </tr>
+
+            <tr>
+              <td>Payment Account</td>
+              <td>${safe(accountName)}</td>
+            </tr>
+
+            <tr>
+              <td>Reference Number</td>
+              <td>${safe(item.reference_number)}</td>
+            </tr>
+
+            <tr>
+              <td>Payment Status</td>
+              <td><strong>PAID</strong></td>
+            </tr>
+
+          </table>
+
+          <div class="amount">
+            <span>COMMISSION AMOUNT PAID</span>
+            <strong>${safe(amount)}</strong>
+          </div>
+
+          <div class="signatures">
+
+            <div class="signature">
+              Received By<br><br>
+              ${safe(employeeName)}
+            </div>
+
+            <div class="signature">
+              Paid By<br><br>
+              Authorized Signatory
+            </div>
+
+          </div>
+
+          <div class="footer">
+            This is an official Mattex Company Limited payment receipt.
+          </div>
+
+        </main>
+
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+
+  }
+  catch(error){
+
+    console.error("Commission receipt error:", error);
+
+    printWindow.close();
+
+    toast(
+      error.message || "Failed to generate receipt.",
+      "err"
+    );
+
+  }
+
+}
+
 
 /* =========================================================
    RENDER PAYMENTS
