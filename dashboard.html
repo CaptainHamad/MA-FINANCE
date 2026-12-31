@@ -10837,6 +10837,7 @@ sales(
               <th style="text-align:left;padding:10px;">Status</th>
               <th style="text-align:left;padding:10px;">Payment Date</th>
               <th style="text-align:left;padding:10px;">Receipt</th>
+              <th style="text-align:left;padding:10px;">Action</th>
             </tr>
           </thead>
 
@@ -10891,6 +10892,26 @@ sales(
                   <td style="padding:10px;">
                     ${esc(item.receipt_number || "-")}
                   </td>
+                  <td style="padding:10px;">
+
+  ${
+    item.status === "PENDING"
+      ? `
+        <button
+          class="primary"
+          onclick="openVehicleCommissionPaymentForm('${item.id}')"
+        >
+          Pay Commission
+        </button>
+      `
+      : `
+        <span style="color:#16803c;font-weight:700;">
+          PAID
+        </span>
+      `
+  }
+
+</td>
                 </tr>
               `;
 
@@ -11532,6 +11553,292 @@ async function openEmployeePaymentForm(
 
 }
 
+
+
+/* =========================================================
+   VEHICLE COMMISSION PAYMENT FORM
+========================================================= */
+
+async function openVehicleCommissionPaymentForm(commissionId){
+
+  try{
+
+    const { data: commission, error } = await sb
+      .from("vehicle_commissions")
+      .select(`
+        id,
+        employee_id,
+        commission_amount,
+        currency,
+        status,
+        sales(
+          sale_number,
+          customers(full_name),
+          vehicles(vehicle_name,make,model,year)
+        )
+      `)
+      .eq("id", commissionId)
+      .single();
+
+    if(error) throw error;
+
+    if(!commission){
+      throw new Error("Commission record not found.");
+    }
+
+    if(commission.status === "PAID"){
+      toast("This commission has already been paid.", "err");
+      return;
+    }
+
+    const employee = employeeRecords.find(
+      e => e.id === commission.employee_id
+    );
+
+    if(!employee){
+      throw new Error("Employee record not found.");
+    }
+
+    const vehicle = commission.sales?.vehicles;
+
+    const vehicleName =
+      vehicle?.vehicle_name ||
+      [
+        vehicle?.make,
+        vehicle?.model,
+        vehicle?.year
+      ].filter(Boolean).join(" ") ||
+      "Vehicle";
+
+    const customerName =
+      commission.sales?.customers?.full_name || "-";
+
+    const view = document.getElementById("view-employees");
+
+    if(!view) return;
+
+    view.innerHTML = `
+      <div class="hero">
+        <div>
+          <h2>Pay Vehicle Commission</h2>
+          <p>${esc(employee.full_name)}</p>
+        </div>
+
+        <button class="secondary"
+          onclick="openEmployeeDetails('${employee.id}')">
+          Back
+        </button>
+      </div>
+
+      <div class="panel" style="max-width:850px;margin-top:18px;">
+        <div class="panel-body">
+
+          <h3>Commission Details</h3>
+
+          <div class="mini-grid" style="margin:15px 0;">
+            <div class="mini">
+              <b>${esc(vehicleName)}</b>
+              <span>Vehicle</span>
+            </div>
+
+            <div class="mini">
+              <b>${esc(customerName)}</b>
+              <span>Customer</span>
+            </div>
+
+            <div class="mini">
+              <b>${esc(commission.sales?.sale_number || "-")}</b>
+              <span>Sale Number</span>
+            </div>
+
+            <div class="mini">
+              <b>${employeeMoney(
+                commission.commission_amount,
+                commission.currency
+              )}</b>
+              <span>Commission Amount</span>
+            </div>
+          </div>
+
+          <form class="form"
+            onsubmit="saveVehicleCommissionPayment(event,'${commission.id}')">
+
+            <div class="form-grid">
+
+              <label>
+                Payment Date
+                <input
+                  id="vehicleCommissionPaymentDate"
+                  type="date"
+                  required
+                  value="${new Date().toISOString().slice(0,10)}"
+                >
+              </label>
+
+              <label>
+                Payment Account
+                <select id="vehicleCommissionPaymentAccount" required>
+                  <option value="">Select account</option>
+                </select>
+              </label>
+
+              <label>
+                Reference Number
+                <input
+                  id="vehicleCommissionPaymentReference"
+                  placeholder="Optional payment reference"
+                >
+              </label>
+
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+
+              <button type="button" class="secondary"
+                onclick="openEmployeeDetails('${employee.id}')">
+                Cancel
+              </button>
+
+              <button type="submit" class="primary">
+                Confirm Commission Payment
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+    `;
+
+    await loadVehicleCommissionPaymentAccounts();
+
+  }
+  catch(error){
+
+    console.error("Open commission payment form error:", error);
+
+    toast(error.message || "Failed to open payment form.", "err");
+
+  }
+
+}
+
+
+/* =========================================================
+   LOAD ACCOUNTS FOR VEHICLE COMMISSION PAYMENT
+========================================================= */
+
+async function loadVehicleCommissionPaymentAccounts(){
+
+  const select = document.getElementById(
+    "vehicleCommissionPaymentAccount"
+  );
+
+  if(!select) return;
+
+  try{
+
+    const { data, error } = await sb
+      .from("accounts")
+      .select("id,name,currency")
+      .eq("is_active", true)
+      .order("name");
+
+    if(error) throw error;
+
+    select.innerHTML = `
+      <option value="">Select account</option>
+
+      ${(data || []).map(account => `
+        <option value="${account.id}">
+          ${esc(account.name)}
+          ${account.currency ? ` (${esc(account.currency)})` : ""}
+        </option>
+      `).join("")}
+    `;
+
+  }
+  catch(error){
+
+    console.error("Load commission accounts error:", error);
+
+    toast(error.message || "Failed to load accounts.", "err");
+
+  }
+
+}
+
+
+/* =========================================================
+   SAVE VEHICLE COMMISSION PAYMENT
+========================================================= */
+
+async function saveVehicleCommissionPayment(event, commissionId){
+
+  event.preventDefault();
+
+  const paymentDate = document.getElementById(
+    "vehicleCommissionPaymentDate"
+  ).value;
+
+  const accountId = document.getElementById(
+    "vehicleCommissionPaymentAccount"
+  ).value;
+
+  const reference = document.getElementById(
+    "vehicleCommissionPaymentReference"
+  ).value.trim();
+
+  if(!paymentDate || !accountId){
+    toast("Payment date and account are required.", "err");
+    return;
+  }
+
+  const submitButton = event.submitter;
+
+  if(submitButton){
+    submitButton.disabled = true;
+    submitButton.textContent = "Processing...";
+  }
+
+  try{
+
+    const { data, error } = await sb.rpc(
+      "pay_vehicle_commission",
+      {
+        p_commission_id: commissionId,
+        p_account_id: accountId,
+        p_payment_date: paymentDate,
+        p_reference_number: reference || null
+      }
+    );
+
+    if(error) throw error;
+
+    toast(
+      "Commission payment recorded successfully. Receipt: " +
+      (data?.receipt_number || ""),
+      "ok"
+    );
+
+    await openEmployeeDetails(selectedEmployeeId);
+
+  }
+  catch(error){
+
+    console.error("Pay vehicle commission error:", error);
+
+    toast(error.message || "Commission payment failed.", "err");
+
+    if(submitButton){
+      submitButton.disabled = false;
+      submitButton.textContent = "Confirm Commission Payment";
+    }
+
+  }
+
+}
 
 /* =========================================================
    LOAD ACCOUNTS FOR EMPLOYEE PAYMENT
