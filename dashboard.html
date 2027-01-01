@@ -11006,6 +11006,257 @@ function getSelectedVehicleCommissionIds(){
 
 }
 
+
+async function openBulkVehicleCommissionPaymentForm(employeeId){
+
+  const ids = getSelectedVehicleCommissionIds();
+
+  if(!ids.length){
+    toast("Please select at least one commission.", "err");
+    return;
+  }
+
+  const employee = employeeRecords.find(
+    e => e.id === employeeId
+  );
+
+  if(!employee){
+    toast("Employee not found.", "err");
+    return;
+  }
+
+  const { data, error } = await sb
+    .from("vehicle_commissions")
+    .select("id, commission_amount, currency")
+    .in("id", ids)
+    .eq("employee_id", employeeId)
+    .eq("status", "PENDING");
+
+  if(error){
+    toast(error.message, "err");
+    return;
+  }
+
+  if(!data || data.length !== ids.length){
+    toast("Some selected commissions are no longer pending.", "err");
+    return;
+  }
+
+  const total = data.reduce(
+    (sum, item) => sum + Number(item.commission_amount || 0),
+    0
+  );
+
+  const view = document.getElementById("view-employees");
+
+  if(!view) return;
+
+  view.innerHTML = `
+    <div class="hero">
+      <div>
+        <h2>Bulk Commission Payment</h2>
+        <p>${esc(employee.full_name)}</p>
+      </div>
+
+      <button class="secondary"
+        onclick="openEmployeeDetails('${employeeId}')">
+        Back
+      </button>
+    </div>
+
+    <div class="panel" style="max-width:850px;margin-top:18px;">
+      <div class="panel-body">
+
+        <h3>Payment Summary</h3>
+
+        <div class="mini-grid" style="margin:15px 0;">
+          <div class="mini">
+            <b>${data.length}</b>
+            <span>Selected Vehicles</span>
+          </div>
+
+          <div class="mini">
+            <b>${employeeMoney(total, "TZS")}</b>
+            <span>Total Commission</span>
+          </div>
+        </div>
+
+        <form class="form"
+          onsubmit="saveBulkVehicleCommissionPayment(event,'${employeeId}')">
+
+          <div class="form-grid">
+
+            <label>
+              Payment Date
+              <input
+                id="bulkCommissionPaymentDate"
+                type="date"
+                required
+                value="${new Date().toISOString().slice(0,10)}"
+              >
+            </label>
+
+            <label>
+              Payment Account
+              <select id="bulkCommissionPaymentAccount" required>
+                <option value="">Select account</option>
+              </select>
+            </label>
+
+            <label>
+              Reference Number
+              <input
+                id="bulkCommissionPaymentReference"
+                placeholder="Optional payment reference"
+              >
+            </label>
+
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+
+            <button type="button" class="secondary"
+              onclick="openEmployeeDetails('${employeeId}')">
+              Cancel
+            </button>
+
+            <button type="submit" class="primary">
+              Confirm Bulk Payment
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  `;
+
+  await loadBulkCommissionPaymentAccounts();
+
+}
+
+/* =========================================================
+   LOAD ACCOUNTS FOR BULK COMMISSION PAYMENT
+========================================================= */
+
+async function loadBulkCommissionPaymentAccounts(){
+
+  const select = document.getElementById(
+    "bulkCommissionPaymentAccount"
+  );
+
+  if(!select) return;
+
+  try{
+
+    const { data, error } = await sb
+      .from("accounts")
+      .select("id,name,currency")
+      .eq("is_active", true)
+      .order("name");
+
+    if(error) throw error;
+
+    select.innerHTML = `
+      <option value="">Select account</option>
+
+      ${(data || []).map(account => `
+        <option value="${account.id}">
+          ${esc(account.name)}
+          ${account.currency ? ` (${esc(account.currency)})` : ""}
+        </option>
+      `).join("")}
+    `;
+
+  }
+  catch(error){
+
+    console.error("Load bulk commission accounts error:", error);
+
+    toast(error.message || "Failed to load accounts.", "err");
+
+  }
+
+}
+
+
+/* =========================================================
+   SAVE BULK VEHICLE COMMISSION PAYMENT
+========================================================= */
+
+async function saveBulkVehicleCommissionPayment(event, employeeId){
+
+  event.preventDefault();
+
+  const ids = getSelectedVehicleCommissionIds();
+
+  const paymentDate = document.getElementById(
+    "bulkCommissionPaymentDate"
+  ).value;
+
+  const accountId = document.getElementById(
+    "bulkCommissionPaymentAccount"
+  ).value;
+
+  const reference = document.getElementById(
+    "bulkCommissionPaymentReference"
+  ).value.trim();
+
+  if(!ids.length){
+    toast("Please select at least one commission.", "err");
+    return;
+  }
+
+  if(!paymentDate || !accountId){
+    toast("Payment date and account are required.", "err");
+    return;
+  }
+
+  const submitButton = event.submitter;
+
+  if(submitButton){
+    submitButton.disabled = true;
+    submitButton.textContent = "Processing...";
+  }
+
+  try{
+
+    const { data, error } = await sb.rpc(
+      "pay_vehicle_commissions_bulk",
+      {
+        p_commission_ids: ids,
+        p_account_id: accountId,
+        p_payment_date: paymentDate,
+        p_reference_number: reference || null
+      }
+    );
+
+    if(error) throw error;
+
+    toast(
+      "Bulk commission payment recorded successfully. Receipt: " +
+      (data?.receipt_number || ""),
+      "ok"
+    );
+
+    await openEmployeeDetails(employeeId);
+
+  }
+  catch(error){
+
+    console.error("Bulk commission payment error:", error);
+
+    toast(error.message || "Bulk commission payment failed.", "err");
+
+    if(submitButton){
+      submitButton.disabled = false;
+      submitButton.textContent = "Confirm Bulk Payment";
+    }
+
+  }
+
+}
 /* =========================================================
    PRINT VEHICLE COMMISSION RECEIPT
 ========================================================= */
