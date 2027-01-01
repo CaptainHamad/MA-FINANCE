@@ -11082,7 +11082,13 @@ async function openBulkVehicleCommissionPaymentForm(employeeId){
         </div>
 
         <form class="form"
-          onsubmit="saveBulkVehicleCommissionPayment(event,'${employeeId}')">
+  onsubmit="saveBulkVehicleCommissionPayment(event,'${employeeId}')">
+
+  <input
+    type="hidden"
+    id="bulkSelectedCommissionIds"
+    value="${ids.join(",")}"
+  >
 
           <div class="form-grid">
 
@@ -11189,7 +11195,12 @@ async function saveBulkVehicleCommissionPayment(event, employeeId){
 
   event.preventDefault();
 
-  const ids = getSelectedVehicleCommissionIds();
+  const ids = (
+  document.getElementById("bulkSelectedCommissionIds")?.value || ""
+)
+.split(",")
+.map(id => id.trim())
+.filter(Boolean);
 
   const paymentDate = document.getElementById(
     "bulkCommissionPaymentDate"
